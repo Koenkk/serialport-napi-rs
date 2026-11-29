@@ -77,6 +77,14 @@ jobs:
                     - host: windows-2025
                       target: aarch64-pc-windows-msvc
                       build: yarn build --target aarch64-pc-windows-msvc
+                    - host: ubuntu-26.04
+                      target: riscv64gc-unknown-linux-gnu
+                      build: |
+                          sudo apt-get update
+                          sudo apt-get install gcc-riscv64-linux-gnu g++-riscv64-linux-gnu -y
+                          export CC=riscv64-linux-gnu-gcc
+                          export CXX=riscv64-linux-gnu-g++
+                          yarn build --target riscv64gc-unknown-linux-gnu
         name: stable - ${{ matrix.settings.target }} - node@24
         runs-on: ${{ matrix.settings.host }}
         steps:
