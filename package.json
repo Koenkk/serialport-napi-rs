@@ -1,6 +1,6 @@
 {
     "name": "@koenkk/serialport-napi-rs",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "description": "NAPI-RS addon for serialport (using tokio-serial), with a simple, modern, async API for Node.js v24 or later.",
     "author": "Nerivec",
     "type": "module",
