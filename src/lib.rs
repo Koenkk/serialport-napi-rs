@@ -17,9 +17,10 @@ use napi_derive::napi;
 use tokio_serial::{SerialPort, SerialPortBuilderExt, SerialPortType};
 
 const READ_BUFFER_CAPACITY: usize = 4096;
-/// 256*4096 = ~1MiB.
-/// Tolerates a meaningful JS event-loop "pause" without infinite growth.
-const CALLBACK_QUEUE_CAPACITY: usize = 256;
+/// Bounds the number of callbacks waiting for the JS thread.
+/// At one small callback per millisecond this tolerates about one second of JS event-loop delay.
+/// Actual queued bytes depend on each serial read's size (max: `CALLBACK_QUEUE_CAPACITY * READ_BUFFER_CAPACITY`).
+const CALLBACK_QUEUE_CAPACITY: usize = 1024;
 
 fn generic_error(message: impl Into<String>) -> Error {
     Error::new(Status::GenericFailure, message.into())
@@ -157,17 +158,14 @@ impl NativeSerialPort {
                                         ThreadsafeFunctionCallMode::NonBlocking,
                                     );
 
-                                    break
+                                    break;
                                 },
 
                                 Ok(length) => {
                                     let data = Buffer::from(buffer[..length].to_vec());
 
-                                    match callback.call(Ok(data), ThreadsafeFunctionCallMode::NonBlocking) {
-                                        Status::Ok => {}
-                                        Status::QueueFull => {}
-                                        Status::Closing => break,
-                                        _ => break,
+                                    if !matches!(callback.call(Ok(data), ThreadsafeFunctionCallMode::NonBlocking), Status::Ok) {
+                                        break;
                                     }
                                 }
 
